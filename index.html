@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discrete Quest · CS 2800 study game</title>
+<style>
+:root{
+  --bg:#fdf3ff; --ink:#3b2a4f; --card:#ffffff; --pink:#ff8fc7; --purple:#9b7bff;
+  --mint:#6fe3b5; --sun:#ffd166; --red:#ff6b81; --line:#eadcf7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#fdf3ff,#e8f4ff);min-height:100vh;color:var(--ink);
+  font-family:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;}
+#app{max-width:720px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+h1{font-size:1.4rem;margin:0}
+.xp{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem}
+.bar{width:110px;height:12px;background:#fff;border:2px solid var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--purple));transition:width .4s}
+.screen{display:none}
+.screen.on{display:block}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 4px 0 var(--line)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--purple);color:#fff;border:0;border-radius:14px;padding:10px 16px;font-weight:800;box-shadow:0 4px 0 #6f52d6}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #6f52d6}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.buddies{display:flex;gap:8px;align-items:center;margin:6px 0 12px;flex-wrap:wrap}
+.buddies b{margin-right:4px}
+.bd{font-size:1.6rem;background:#fff;border:2px solid var(--line);border-radius:14px;padding:2px 8px}
+.bd.sel{border-color:var(--pink);background:#fff0f8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.zone{text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 4px 0 var(--line);display:block;width:100%}
+.zone:hover{border-color:var(--pink)}
+.zone .ic{font-size:1.8rem}
+.zone .nm{font-weight:800}
+.zone small{display:block;opacity:.7;margin-top:2px}
+.mini{height:8px;background:#f1e8fb;border-radius:99px;margin-top:6px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--mint)}
+.zone.boss{grid-column:1/-1;background:linear-gradient(135deg,#fff0f8,#efe8ff)}
+.scene{position:relative;height:210px;border-radius:20px;border:2px solid var(--line);overflow:hidden;
+  background:linear-gradient(#bfe6ff 0%,#e9f7ff 60%,#9be5a8 60%,#7fd68f 100%)}
+.scene .cloud{position:absolute;top:18px;font-size:2rem;opacity:.9;animation:drift 18s linear infinite}
+.scene .cloud.c2{top:50px;animation-duration:26s;left:55%}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(720px)}}
+.fighter{position:absolute;bottom:26px;text-align:center;width:120px}
+.fighter.me{left:6%}
+.fighter.foe{right:6%}
+.sprite{font-size:4.2rem;line-height:1;display:inline-block;animation:bob 1.6s ease-in-out infinite}
+.foe .sprite{animation-delay:.4s;font-size:4.6rem}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.hp{height:12px;background:#fff;border:2px solid #fff;border-radius:99px;overflow:hidden;margin:0 auto 4px;width:110px;box-shadow:0 0 0 2px var(--line)}
+.hp i{display:block;height:100%;width:100%;background:var(--mint);transition:width .4s,background .4s}
+.hp.low i{background:var(--red)}
+.tag{font-size:.75rem;font-weight:800;background:#ffffffcc;border-radius:99px;padding:1px 8px;display:inline-block;margin-bottom:3px}
+.lunge-me{animation:lungeR .45s}
+.lunge-foe{animation:lungeL .45s}
+.shake{animation:shake .4s}
+@keyframes lungeR{40%{transform:translateX(120px) scale(1.15)}}
+@keyframes lungeL{40%{transform:translateX(-120px) scale(1.15)}}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.float{position:absolute;font-weight:900;font-size:1.5rem;animation:rise 1s forwards;pointer-events:none}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
+.spell{position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:900;font-size:1.15rem;color:#6f52d6;
+  text-shadow:0 2px 0 #fff;opacity:0}
+.spell.go{animation:spell 1.1s}
+@keyframes spell{0%{opacity:0;transform:scale(.7)}25%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0}}
+.qcard{margin-top:12px}
+.topic{font-size:.8rem;font-weight:800;color:var(--purple);margin-bottom:4px}
+.q{font-size:1.1rem;font-weight:800;white-space:pre-line;margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#fff;border:2px solid var(--line);
+  border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 var(--line);width:100%}
+.opt:hover:not([disabled]){border-color:var(--purple)}
+.opt .k{background:#f1e8fb;border-radius:8px;padding:0 8px;font-weight:900}
+.opt.good{background:#e6fbf1;border-color:var(--mint)}
+.opt.bad{background:#fff0f2;border-color:var(--red)}
+.expl{margin-top:10px;background:#fff8e1;border:2px solid #ffe29a;border-radius:14px;padding:10px 12px}
+.expl p{margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:8px}
+.combo{font-weight:900;color:var(--pink)}
+.big{font-size:3rem}
+.rev{border-top:2px dashed var(--line);margin-top:8px;padding-top:8px;font-size:.92rem;white-space:pre-line}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--sun);font-weight:900;border-radius:99px;
+  padding:8px 18px;box-shadow:0 4px 0 #e0b040;z-index:9;display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>✨ Discrete Quest</h1>
+    <div class="xp">Lv <span id="lvl">1</span><div class="bar"><i id="xpfill"></i></div></div>
+  </header>
+
+  <section id="map" class="screen on">
+    <div class="card">
+      <div class="buddies"><b>Your buddy:</b><span id="buddies"></span></div>
+      <p style="margin:0 0 10px">Pick a zone and battle with CS 2800 questions. Right answers attack, wrong ones hurt you, and every miss goes into the Mistake Ghost's pile so you can drill it later.</p>
+      <div class="grid" id="zones"></div>
+    </div>
+  </section>
+
+  <section id="battle" class="screen">
+    <div class="scene" id="scene">
+      <div class="cloud">☁️</div><div class="cloud c2">☁️</div>
+      <div class="spell" id="spell"></div>
+      <div class="fighter me" id="me">
+        <div class="tag">You</div>
+        <div class="hp" id="mehp"><i></i></div>
+        <div class="sprite" id="mesprite">🦊</div>
+      </div>
+      <div class="fighter foe" id="foe">
+        <div class="tag" id="foename">Foe</div>
+        <div class="hp" id="foehp"><i></i></div>
+        <div class="sprite" id="foesprite">🦉</div>
+      </div>
+    </div>
+    <div class="card qcard">
+      <div class="topic" id="topic"></div>
+      <div class="q" id="q"></div>
+      <div class="opts" id="opts"></div>
+      <div class="expl" id="expl" style="display:none">
+        <p id="verdict"></p>
+        <p id="why"></p>
+        <div class="row"><span class="combo" id="combo"></span><button class="btn" id="next">Next (Enter)</button></div>
+      </div>
+      <div class="row"><button class="btn alt" id="flee">Run away</button><span style="opacity:.6;font-size:.85rem">Keys 1-4 to answer</span></div>
+    </div>
+  </section>
+
+  <section id="end" class="screen">
+    <div class="card" style="text-align:center">
+      <div class="big" id="endicon">🎉</div>
+      <h2 id="endtitle" style="margin:4px 0"></h2>
+      <p id="endsub"></p>
+      <div id="review" style="text-align:left"></div>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="again">Battle again</button>
+        <button class="btn alt" id="tomap">Back to map</button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="questions.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const BUDDIES = ["🦊", "🐱", "🐼", "🐸"];
+const SPELLS = ["Contrapositive Strike!", "Modus Ponens Blast!", "Pigeonhole Punch!", "Inductive Leap!", "Bijection Beam!",
+  "Bayes Burst!", "Euler Slash!", "Totient Twirl!", "De Morgan Slam!", "Handshake Smash!", "Cantor Diagonal!", "QED Sparkle!"];
+const KEY = "discrete-quest-v1";
+
+// ---------- questions ----------
+const ALL = [];
+for (const t in QUESTIONS) {
+  for (let i = 0; i < QUESTIONS[t].length; i = i + 1) {
+    const x = QUESTIONS[t][i];
+    ALL.push({id: t + "-" + i, topic: t, q: x.q, a: x.a, w: x.w, e: x.e});
+  }
+}
+
+// ---------- save data ----------
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && typeof s === "object") return Object.assign({xp: 0, buddy: BUDDIES[0], stats: {}, missed: {}}, s);
+  } catch (err) {}
+  return {xp: 0, buddy: BUDDIES[0], stats: {}, missed: {}};
+}
+let save = loadSave();
+function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (err) {} }
+function level() { return Math.floor(save.xp / 100) + 1; }
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i = i - 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(function () { t.style.display = "none"; }, 1800);
+}
+function show(name) {
+  for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === name);
+  window.scrollTo(0, 0);
+}
+function addXp(n) {
+  const before = level();
+  save.xp = save.xp + n;
+  if (level() > before) toast("Level up! You're Lv " + level() + " 🎉");
+  store(); renderHeader();
+}
+function renderHeader() {
+  $("lvl").textContent = level();
+  $("xpfill").style.width = (save.xp % 100) + "%";
+}
+
+// ---------- map ----------
+function missedCount() { return Object.keys(save.missed).length; }
+
+function renderMap() {
+  const b = $("buddies");
+  b.innerHTML = "";
+  for (const e of BUDDIES) {
+    const x = document.createElement("button");
+    x.className = "bd" + (e === save.buddy ? " sel" : "");
+    x.textContent = e;
+    x.onclick = function () { save.buddy = e; store(); renderMap(); };
+    b.appendChild(x);
+  }
+  const z = $("zones");
+  z.innerHTML = "";
+  for (const t in TOPICS) {
+    const st = save.stats[t] || {c: 0, t: 0};
+    const acc = st.t ? Math.round(100 * st.c / st.t) : 0;
+    const stars = st.t >= 10 && acc >= 90 ? "⭐⭐⭐" : st.t >= 6 && acc >= 75 ? "⭐⭐" : st.t >= 3 && acc >= 50 ? "⭐" : "";
+    const d = document.createElement("button");
+    d.className = "zone";
+    d.innerHTML = '<div class="ic"></div><div class="nm"></div><small></small><div class="mini"><i></i></div>';
+    d.querySelector(".ic").textContent = TOPICS[t].icon;
+    d.querySelector(".nm").textContent = TOPICS[t].name + " " + stars;
+    d.querySelector("small").textContent = st.t ? (acc + "% correct over " + st.t + " answers") : "Not visited yet";
+    d.querySelector(".mini i").style.width = acc + "%";
+    d.onclick = function () { startBattle(t); };
+    z.appendChild(d);
+  }
+  const g = document.createElement("button");
+  g.className = "zone";
+  g.disabled = missedCount() === 0;
+  g.style.opacity = g.disabled ? ".5" : "1";
+  g.innerHTML = '<div class="ic">👻</div><div class="nm">Mistake Ghost</div><small></small>';
+  g.querySelector("small").textContent = missedCount() ? (missedCount() + " missed questions to redeem") : "Nothing missed yet";
+  g.onclick = function () { if (missedCount()) startBattle("review"); };
+  z.appendChild(g);
+  const bs = document.createElement("button");
+  bs.className = "zone boss";
+  bs.innerHTML = '<div class="ic">🐉</div><div class="nm">Final Boss</div><small>Every topic mixed together, and the topic is hidden. Spot the idea yourself, like on the exam.</small>';
+  bs.onclick = function () { startBattle("boss"); };
+  z.appendChild(bs);
+}
+
+// ---------- battle ----------
+let B = null;
+
+function zoneInfo(zone) {
+  if (zone === "boss") return {icon: "🐉", name: "Final Boss", hp: 150};
+  if (zone === "review") return {icon: "👻", name: "Mistake Ghost", hp: 100};
+  return {icon: TOPICS[zone].enemy, name: TOPICS[zone].foe, hp: 100};
+}
+
+function startBattle(zone) {
+  let pool = [];
+  for (const x of ALL) {
+    if (zone === "boss" || (zone === "review" ? save.missed[x.id] : x.topic === zone)) pool.push(x);
+  }
+  if (pool.length === 0) return;
+  const info = zoneInfo(zone);
+  B = {zone: zone, info: info, pool: pool, queue: [], foeMax: info.hp, foe: info.hp, me: 100, combo: 0,
+       cur: null, locked: true, right: 0, wrong: 0, missed: []};
+  $("mesprite").textContent = save.buddy;
+  $("foesprite").textContent = info.icon;
+  $("foename").textContent = info.name;
+  setHp();
+  show("battle");
+  nextQuestion();
+}
+
+function setHp() {
+  const f = Math.max(0, 100 * B.foe / B.foeMax);
+  const m = Math.max(0, B.me);
+  $("foehp").firstElementChild.style.width = f + "%";
+  $("mehp").firstElementChild.style.width = m + "%";
+  $("foehp").classList.toggle("low", f < 30);
+  $("mehp").classList.toggle("low", m < 30);
+}
+
+function pickQuestion() {
+  if (B.queue.length === 0) {
+    B.queue = shuffle(B.pool.slice());
+    // missed questions come up first
+    B.queue.sort(function (x, y) { return (save.missed[y.id] ? 1 : 0) - (save.missed[x.id] ? 1 : 0); });
+  }
+  return B.queue.shift();
+}
+
+function nextQuestion() {
+  const x = pickQuestion();
+  B.cur = x;
+  B.locked = false;
+  const opts = [{t: x.a, ok: true}];
+  for (const w of x.w) opts.push({t: w, ok: false});
+  B.opts = shuffle(opts);
+  $("topic").textContent = B.zone === "boss" ? "❓ Topic hidden" : TOPICS[x.topic].icon + " " + TOPICS[x.topic].name;
+  $("q").textContent = x.q;
+  const box = $("opts");
+  box.innerHTML = "";
+  for (let i = 0; i < B.opts.length; i = i + 1) {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = '<span class="k"></span><span class="t"></span>';
+    b.querySelector(".k").textContent = i + 1;
+    b.querySelector(".t").textContent = B.opts[i].t;
+    b.onclick = (function (n) { return function () { answer(n); }; })(i);
+    box.appendChild(b);
+  }
+  $("expl").style.display = "none";
+}
+
+function anim(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function floatText(parent, txt, color) {
+  const f = document.createElement("div");
+  f.className = "float";
+  f.textContent = txt;
+  f.style.color = color;
+  f.style.left = parent === $("foe") ? "62%" : "14%";
+  f.style.top = "40px";
+  $("scene").appendChild(f);
+  setTimeout(function () { f.remove(); }, 1000);
+}
+
+function answer(n) {
+  if (B.locked) return;
+  B.locked = true;
+  const x = B.cur;
+  const ok = B.opts[n].ok;
+  const btns = $("opts").children;
+  for (let i = 0; i < btns.length; i = i + 1) {
+    btns[i].disabled = true;
+    if (B.opts[i].ok) btns[i].classList.add("good");
+  }
+  if (!ok) btns[n].classList.add("bad");
+
+  const st = save.stats[x.topic] || {c: 0, t: 0};
+  st.t = st.t + 1;
+  if (ok) st.c = st.c + 1;
+  save.stats[x.topic] = st;
+
+  if (ok) {
+    B.right = B.right + 1;
+    B.combo = B.combo + 1;
+    const dmg = 25 + Math.min(B.combo - 1, 4) * 5;
+    B.foe = B.foe - dmg;
+    delete save.missed[x.id];
+    const sp = $("spell");
+    sp.textContent = SPELLS[Math.floor(Math.random() * SPELLS.length)];
+    anim(sp, "go");
+    anim($("mesprite"), "lunge-me");
+    setTimeout(function () { anim($("foesprite"), "shake"); }, 200);
+    floatText($("foe"), "-" + dmg, "#6f52d6");
+    $("verdict").textContent = "✅ Nice hit! −" + dmg + " HP for " + B.info.name + ".";
+    addXp(10);
+  } else {
+    B.wrong = B.wrong + 1;
+    B.combo = 0;
+    B.me = B.me - 20;
+    save.missed[x.id] = true;
+    B.missed.push(x);
+    anim($("foesprite"), "lunge-foe");
+    setTimeout(function () { anim($("mesprite"), "shake"); }, 200);
+    floatText($("me"), "-20", "#ff6b81");
+    $("verdict").textContent = "💥 Ouch! You lose 20 HP. Correct answer: " + x.a;
+  }
+  store();
+  setHp();
+  $("why").textContent = x.e;
+  $("combo").textContent = B.combo >= 2 ? "🔥 Combo x" + B.combo : "";
+  $("next").textContent = (B.foe <= 0 || B.me <= 0) ? "Continue (Enter)" : "Next (Enter)";
+  $("expl").style.display = "block";
+}
+
+function advance() {
+  if (!B || !B.locked || $("expl").style.display === "none") return;
+  if (B.foe <= 0) return finish(true);
+  if (B.me <= 0) return finish(false);
+  nextQuestion();
+}
+
+function finish(won) {
+  $("endicon").textContent = won ? "🎉" : "💤";
+  $("endtitle").textContent = won ? B.info.name + " defeated!" : "Your buddy needs a nap";
+  let sub = B.right + " correct, " + B.wrong + " missed.";
+  if (won) { addXp(25); sub = sub + " Bonus +25 XP!"; }
+  else sub = sub + " Review what you missed, then try again.";
+  $("endsub").textContent = sub;
+  const r = $("review");
+  r.innerHTML = "";
+  if (B.missed.length) {
+    const h = document.createElement("b");
+    h.textContent = "Review these:";
+    r.appendChild(h);
+    for (const x of B.missed) {
+      const d = document.createElement("div");
+      d.className = "rev";
+      d.textContent = x.q + "\nAnswer: " + x.a + "\nWhy: " + x.e;
+      r.appendChild(d);
+    }
+  }
+  show("end");
+}
+
+// ---------- wiring ----------
+$("next").onclick = advance;
+$("again").onclick = function () { if (B) startBattle(B.zone); };
+$("tomap").onclick = function () { renderMap(); show("map"); };
+$("flee").onclick = function () { renderMap(); show("map"); };
+document.addEventListener("keydown", function (ev) {
+  if (!$("battle").classList.contains("on") || !B) return;
+  if (ev.key >= "1" && ev.key <= "4") answer(Number(ev.key) - 1);
+  else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); advance(); }
+});
+
+renderHeader();
+renderMap();
+</script>
+</body>
+</html>
